@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { motion } from 'framer-motion'
+import { motion, AnimatePresence } from 'framer-motion'
 import ThemeSwitch from '@/components/common/ThemeSwitch'
 import { useTheme } from '@/components/common/useTheme'
 
@@ -87,6 +87,9 @@ export default function HomePage() {
   const { darkMode, toggleTheme } = useTheme()
 
   const [answers, setAnswers] = useState<Record<string, string>>({})
+  const [currentIndex, setCurrentIndex] = useState(0)
+  const [direction, setDirection] = useState(1) // 1 = forward, -1 = back
+  const [submitted, setSubmitted] = useState(false)
 
   const dk = darkMode
 
@@ -107,17 +110,54 @@ export default function HomePage() {
   const glowOp2 = dk ? '0.09' : '0.10'
   const glowOp3 = dk ? '0.05' : '0.08'
 
-  // Form is valid only when all questions have received an answer
-  const canProceed = QUESTIONS.every(q => (answers[q.id] || '').trim().length > 0)
-
-  function handleSubmit() {
-    if (!canProceed) return
-    sessionStorage.setItem('intake_answers', JSON.stringify(answers))
-    router.push('/generating')
-  }
+  const totalQuestions = QUESTIONS.length
+  const currentQ = QUESTIONS[currentIndex]
+  const currentAnswer = answers[currentQ?.id] || ''
+  const canAdvance = currentAnswer.trim().length > 0
+  const isLast = currentIndex === totalQuestions - 1
+  const isFormPhase = !submitted
 
   function handleChoice(questionId: string, value: string) {
     setAnswers(prev => ({ ...prev, [questionId]: value }))
+    // Auto-advance for choice questions after a short delay
+    setTimeout(() => {
+      if (currentIndex < totalQuestions - 1) {
+        setDirection(1)
+        setCurrentIndex(i => i + 1)
+      }
+    }, 300)
+  }
+
+  function handleNext() {
+    if (!canAdvance) return
+    if (isLast) {
+      sessionStorage.setItem('intake_answers', JSON.stringify(answers))
+      router.push('/generating')
+    } else {
+      setDirection(1)
+      setCurrentIndex(i => i + 1)
+    }
+  }
+
+  function handleBack() {
+    if (currentIndex === 0) return
+    setDirection(-1)
+    setCurrentIndex(i => i - 1)
+  }
+
+  const slideVariants = {
+    enter: (dir: number) => ({
+      x: dir > 0 ? 80 : -80,
+      opacity: 0,
+    }),
+    center: {
+      x: 0,
+      opacity: 1,
+    },
+    exit: (dir: number) => ({
+      x: dir > 0 ? -80 : 80,
+      opacity: 0,
+    }),
   }
 
   return (
@@ -143,7 +183,7 @@ export default function HomePage() {
 
       {/* Main Content Area */}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', position: 'relative', zIndex: 10 }}>
-        
+
         {/* Hero Headline Intro */}
         <section style={{ padding: '48px 24px 32px', textAlign: 'center' }}>
           <motion.p
@@ -177,36 +217,61 @@ export default function HomePage() {
           </motion.p>
         </section>
 
-        {/* ── ALWAYS VISIBLE FORM QUESTIONS ── */}
+        {/* ── ONE QUESTION AT A TIME ── */}
         <section style={{ padding: '0 24px 64px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-          <div style={{ width: '100%', maxWidth: 580, display: 'flex', flexDirection: 'column', gap: 48 }}>
-            
-            {QUESTIONS.map((q, idx) => {
-              const currentAnswer = answers[q.id] || ''
-              
-              return (
+          <div style={{ width: '100%', maxWidth: 580 }}>
+
+            {/* Progress bar */}
+            <div style={{ marginBottom: 40 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                <span style={{ fontSize: 11, letterSpacing: '0.15em', textTransform: 'uppercase', color: textMuted }}>
+                  Question {currentIndex + 1} of {totalQuestions}
+                </span>
+                <span style={{ fontSize: 11, letterSpacing: '0.15em', textTransform: 'uppercase', color: '#C4637A' }}>
+                  {Math.round(((currentIndex) / totalQuestions) * 100)}%
+                </span>
+              </div>
+              <div style={{ height: 2, background: dk ? '#1E1018' : '#F0E2E7', borderRadius: 99, overflow: 'hidden' }}>
                 <motion.div
-                  key={q.id}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: '-40px' }}
-                  transition={{ duration: 0.4, delay: idx * 0.05 }}
+                  animate={{ width: `${((currentIndex) / totalQuestions) * 100}%` }}
+                  transition={{ duration: 0.4, ease: 'easeOut' }}
+                  style={{ height: '100%', background: '#C4637A', borderRadius: 99 }}
+                />
+              </div>
+            </div>
+
+            {/* Animated question card */}
+            <div style={{ position: 'relative', overflow: 'hidden', minHeight: 320 }}>
+              <AnimatePresence mode="wait" custom={direction}>
+                <motion.div
+                  key={currentIndex}
+                  custom={direction}
+                  variants={slideVariants}
+                  initial="enter"
+                  animate="center"
+                  exit="exit"
+                  transition={{ duration: 0.35, ease: [0.25, 0.46, 0.45, 0.94] }}
                 >
-                  <div style={{ marginBottom: 20 }}>
+                  {/* Question header */}
+                  <div style={{ marginBottom: 28 }}>
                     <p style={{ fontSize: 22, lineHeight: 1.3, marginBottom: 8, fontFamily: 'Georgia, "Times New Roman", serif' }}>
-                      <span style={{ color: '#C4637A', marginRight: 8, fontFamily: 'inherit', fontSize: 18 }}>0{idx + 1}.</span>
-                      {q.label}
+                      <span style={{ color: '#C4637A', marginRight: 8, fontFamily: 'inherit', fontSize: 18 }}>
+                        0{currentIndex + 1}.
+                      </span>
+                      {currentQ.label}
                     </p>
-                    <p style={{ fontSize: 13, color: textSecondary, paddingLeft: 28 }}>{q.sub}</p>
+                    <p style={{ fontSize: 13, color: textSecondary, paddingLeft: 28 }}>{currentQ.sub}</p>
                   </div>
 
+                  {/* Input / choices */}
                   <div style={{ paddingLeft: 28 }}>
-                    {q.type === 'text' ? (
+                    {currentQ.type === 'text' ? (
                       <input
                         type="text"
                         value={currentAnswer}
-                        onChange={e => setAnswers(prev => ({ ...prev, [q.id]: e.target.value }))}
-                        placeholder={q.placeholder}
+                        onChange={e => setAnswers(prev => ({ ...prev, [currentQ.id]: e.target.value }))}
+                        placeholder={currentQ.placeholder}
+                        autoFocus
                         style={{
                           width: '100%', padding: '16px 20px', borderRadius: 12,
                           border: `1px solid ${inputBorder}`, background: inputBg,
@@ -216,15 +281,16 @@ export default function HomePage() {
                         }}
                         onFocus={e => (e.target.style.borderColor = '#C4637A')}
                         onBlur={e => (e.target.style.borderColor = inputBorder)}
+                        onKeyDown={e => { if (e.key === 'Enter') handleNext() }}
                       />
                     ) : (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                        {q.options?.map(opt => {
+                        {currentQ.options?.map(opt => {
                           const selected = currentAnswer === opt.value
                           return (
                             <button
                               key={opt.value}
-                              onClick={() => handleChoice(q.id, opt.value)}
+                              onClick={() => handleChoice(currentQ.id, opt.value)}
                               style={{
                                 width: '100%', textAlign: 'left', padding: '14px 18px',
                                 borderRadius: 12,
@@ -253,35 +319,73 @@ export default function HomePage() {
                     )}
                   </div>
                 </motion.div>
-              )
-            })}
+              </AnimatePresence>
+            </div>
 
-            {/* Action Submit Button */}
-            <motion.div
-              style={{ marginTop: 12 }}
-              animate={{ opacity: canProceed ? 1 : 0.5 }}
-              transition={{ duration: 0.2 }}
-            >
-              <button
-                onClick={handleSubmit}
-                disabled={!canProceed}
-                style={{
-                  width: '100%', padding: '18px 0', borderRadius: 9999,
-                  background: '#C4637A', color: '#fff',
-                  fontSize: 13, letterSpacing: '0.15em', textTransform: 'uppercase',
-                  fontWeight: 600, cursor: canProceed ? 'pointer' : 'not-allowed',
-                  border: 'none', transition: 'all 0.3s',
-                  boxShadow: canProceed ? '0 0 30px rgba(196,99,122,0.25)' : 'none',
-                  fontFamily: 'inherit',
-                }}
-              >
-                Build My Plan →
-              </button>
-              <p style={{ fontSize: 12, color: textMuted, letterSpacing: '0.05em', textAlign: 'center', marginTop: 12 }}>
-                6 questions · instant delivery · $6
-              </p>
-            </motion.div>
+            {/* Navigation buttons */}
+            <div style={{ display: 'flex', gap: 12, marginTop: 32 }}>
+              {currentIndex > 0 && (
+                <button
+                  onClick={handleBack}
+                  style={{
+                    flex: '0 0 auto', padding: '16px 24px', borderRadius: 9999,
+                    border: `1px solid ${dk ? '#2D1A25' : '#E8D0D8'}`,
+                    background: 'transparent', color: textSecondary,
+                    fontSize: 13, letterSpacing: '0.1em', textTransform: 'uppercase',
+                    fontWeight: 500, cursor: 'pointer', transition: 'all 0.2s',
+                    fontFamily: 'inherit',
+                  }}
+                >
+                  ← Back
+                </button>
+              )}
 
+              {/* For text questions, show a Next button. Choice questions auto-advance. */}
+              {currentQ.type === 'text' && (
+                <motion.button
+                  onClick={handleNext}
+                  disabled={!canAdvance}
+                  animate={{ opacity: canAdvance ? 1 : 0.45 }}
+                  transition={{ duration: 0.2 }}
+                  style={{
+                    flex: 1, padding: '16px 0', borderRadius: 9999,
+                    background: '#C4637A', color: '#fff',
+                    fontSize: 13, letterSpacing: '0.15em', textTransform: 'uppercase',
+                    fontWeight: 600, cursor: canAdvance ? 'pointer' : 'not-allowed',
+                    border: 'none', transition: 'box-shadow 0.3s',
+                    boxShadow: canAdvance ? '0 0 30px rgba(196,99,122,0.25)' : 'none',
+                    fontFamily: 'inherit',
+                  }}
+                >
+                  {isLast ? 'Build My Plan →' : 'Next →'}
+                </motion.button>
+              )}
+
+              {/* On the last choice question, show the submit button */}
+              {currentQ.type === 'choice' && isLast && currentAnswer && (
+                <motion.button
+                  onClick={handleNext}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3 }}
+                  style={{
+                    flex: 1, padding: '16px 0', borderRadius: 9999,
+                    background: '#C4637A', color: '#fff',
+                    fontSize: 13, letterSpacing: '0.15em', textTransform: 'uppercase',
+                    fontWeight: 600, cursor: 'pointer',
+                    border: 'none',
+                    boxShadow: '0 0 30px rgba(196,99,122,0.25)',
+                    fontFamily: 'inherit',
+                  }}
+                >
+                  Build My Plan →
+                </motion.button>
+              )}
+            </div>
+
+            <p style={{ fontSize: 12, color: textMuted, letterSpacing: '0.05em', textAlign: 'center', marginTop: 16 }}>
+              6 questions · instant delivery · $6
+            </p>
           </div>
         </section>
 
