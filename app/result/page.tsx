@@ -219,7 +219,7 @@ export default function ResultPage() {
           </svg>
           Home
         </button>
-        <span className="hidden sm:block text-[11px] tracking-[0.3em] uppercase text-[#C4637A] font-light truncate">
+        <span className="absolute left-1/2 -translate-x-1/2 hidden sm:block text-[11px] tracking-[0.3em] uppercase text-[#C4637A] font-light whitespace-nowrap pointer-events-none">
           Giordana Toccaceli
         </span>
         <ThemeSwitch darkMode={darkMode} onToggle={toggleTheme} />

@@ -34,17 +34,21 @@ export default function LandingPage() {
       </div>
 
       {/* Header & Theme Toggle */}
-      <header className="relative z-10 pt-8 pb-4 flex justify-between items-center px-6 max-w-[1200px] w-full mx-auto">
-        {/* Empty div to balance the flex layout layout */}
-        <div className="w-8" /> 
-        
+      <header className="relative z-10 pt-8 pb-4 flex justify-between items-center px-4 sm:px-6 max-w-[1200px] w-full mx-auto">
+        {/* Spacer to balance ThemeSwitch on the right */}
+        <div className="shrink-0 opacity-0 pointer-events-none">
+          {/* mirror of ThemeSwitch so flex spacing is balanced */}
+          <div className="h-9 w-9" />
+        </div>
+
+        {/* Truly centered brand name */}
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
-          className="flex justify-center"
+          className="absolute left-1/2 -translate-x-1/2 pointer-events-none"
         >
-          <span className="text-[11px] tracking-[0.3em] uppercase text-[#C4637A] font-light">
+          <span className="text-[11px] tracking-[0.3em] uppercase text-[#C4637A] font-light whitespace-nowrap">
             Giordana Toccaceli
           </span>
         </motion.div>
