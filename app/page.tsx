@@ -1,218 +1,449 @@
 'use client'
 
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { motion } from 'framer-motion'
+import { motion, AnimatePresence } from 'framer-motion'
 import ThemeSwitch from '@/components/common/ThemeSwitch'
 import { useTheme } from '@/components/common/useTheme'
 
-export default function LandingPage() {
+const QUESTIONS = [
+  {
+    id: 'city',
+    label: 'What city do you live in?',
+    sub: "We'll find real, specific venues near you.",
+    type: 'text',
+    placeholder: 'e.g. Austin, TX',
+    options: undefined as undefined | { value: string; label: string }[],
+  },
+  {
+    id: 'schedule',
+    label: 'What does your typical week look like?',
+    sub: 'This helps us schedule your plan around your life.',
+    type: 'choice',
+    placeholder: undefined as undefined | string,
+    options: [
+      { value: '9to5', label: '9–5 weekdays, free evenings & weekends' },
+      { value: 'flexible', label: 'Flexible / remote schedule' },
+      { value: 'shift', label: 'Shift work / irregular hours' },
+      { value: 'student', label: 'Student schedule' },
+    ],
+  },
+  {
+    id: 'social_life',
+    label: 'How would you describe your current social life?',
+    sub: "Be honest — there's no wrong answer.",
+    type: 'choice',
+    placeholder: undefined as undefined | string,
+    options: [
+      { value: 'solo', label: "Mostly solo — I don't go out much" },
+      { value: 'small', label: 'Small circle, mostly familiar places' },
+      { value: 'active', label: 'Fairly active but not meeting new people' },
+      { value: 'social', label: 'Very social — I just want to meet the right men' },
+    ],
+  },
+  {
+    id: 'blockers',
+    label: "What's your biggest blocker right now?",
+    sub: "We'll address this directly in your plan.",
+    type: 'choice',
+    placeholder: undefined as undefined | string,
+    options: [
+      { value: 'anxiety', label: 'Social anxiety / nervousness' },
+      { value: 'time', label: "I'm too busy / no time" },
+      { value: 'places', label: "I don't know where to go" },
+      { value: 'approach', label: "I don't know how to approach or be approached" },
+    ],
+  },
+  {
+    id: 'lifestyle',
+    label: 'How would you describe your lifestyle?',
+    sub: 'Your plan will be built around what you already enjoy.',
+    type: 'choice',
+    placeholder: undefined as undefined | string,
+    options: [
+      { value: 'career', label: 'Career-focused — coffee shops, networking, work events' },
+      { value: 'outdoorsy', label: "Outdoorsy — parks, hikes, farmer's markets" },
+      { value: 'cultural', label: 'Cultural — museums, galleries, live music' },
+      { value: 'wellness', label: 'Wellness-oriented — gyms, yoga, healthy cafes' },
+    ],
+  },
+  {
+    id: 'format',
+    label: 'How do you prefer to receive your plan?',
+    sub: 'Choose the format that fits your style.',
+    type: 'choice',
+    placeholder: undefined as undefined | string,
+    options: [
+      { value: 'detailed', label: 'Detailed day-by-day with specific venues & times' },
+      { value: 'weekly', label: 'Weekly themes with flexible daily suggestions' },
+      { value: 'minimal', label: 'Minimal — just the key moves per week' },
+      { value: 'narrative', label: 'Narrative style — more coaching, less list' },
+    ],
+  },
+]
+
+export default function HomePage() {
   const router = useRouter()
   const { darkMode, toggleTheme } = useTheme()
 
-  // Theme-dependent color utilities
-  const theme = {
-    bg: darkMode ? 'bg-[#0E080D]' : 'bg-[#FFF9FB]',
-    textPrimary: darkMode ? 'text-[#F5E6EC]' : 'text-[#2D1622]',
-    textSecondary: darkMode ? 'text-[#9A7A85]' : 'text-[#6E525F]',
-    textTertiary: darkMode ? 'text-[#6B5060]' : 'text-[#8A6D7C]',
-    textMuted: darkMode ? 'text-[#3D2A32]' : 'text-[#A68A96]',
-    textStepDesc: darkMode ? 'text-[#5A3D48]' : 'text-[#5C444F]',
-    border: darkMode ? 'border-[#1E1018]' : 'border-[#F0E2E7]',
-    dividerBg: darkMode ? 'bg-[#1E1018]' : 'bg-[#F0E2E7]',
-    footerText: darkMode ? 'text-[#2A1820]' : 'text-[#B89FA9]',
-    quoteText: darkMode ? 'text-[#7A5060]' : 'text-[#8C5E70]',
+  const [answers, setAnswers] = useState<Record<string, string>>({})
+  const [currentIndex, setCurrentIndex] = useState(0)
+  const [direction, setDirection] = useState(1) // 1 = forward, -1 = back
+  const [submitted, setSubmitted] = useState(false)
+
+  const dk = darkMode
+
+  // colours
+  const bg = dk ? '#0E080D' : '#FFF9FB'
+  const textPrimary = dk ? '#F5E6EC' : '#2D1622'
+  const textSecondary = dk ? '#9A7A85' : '#6E525F'
+  const textMuted = dk ? '#3D2A32' : '#A68A96'
+  const borderColor = dk ? '#1E1018' : '#F0E2E7'
+  const inputBg = dk ? '#1A0F16' : '#FFF5F8'
+  const inputBorder = dk ? '#2D1A25' : '#E8D0D8'
+  const optionBg = dk ? '#1A0F16' : '#FFF5F8'
+  const optionBorderColor = dk ? '#2D1A25' : '#E8D0D8'
+  const selectedBg = dk ? '#1F0F18' : '#FFF0F4'
+  const footerText = dk ? '#2A1820' : '#B89FA9'
+  const quoteText = dk ? '#7A5060' : '#8C5E70'
+  const glowOp1 = dk ? '0.08' : '0.12'
+  const glowOp2 = dk ? '0.09' : '0.10'
+  const glowOp3 = dk ? '0.05' : '0.08'
+
+  const totalQuestions = QUESTIONS.length
+  const currentQ = QUESTIONS[currentIndex]
+  const currentAnswer = answers[currentQ?.id] || ''
+  const canAdvance = currentAnswer.trim().length > 0
+  const isLast = currentIndex === totalQuestions - 1
+  const isFormPhase = !submitted
+
+  function handleChoice(questionId: string, value: string) {
+    setAnswers(prev => ({ ...prev, [questionId]: value }))
+    // Auto-advance for choice questions after a short delay
+    setTimeout(() => {
+      if (currentIndex < totalQuestions - 1) {
+        setDirection(1)
+        setCurrentIndex(i => i + 1)
+      }
+    }, 300)
+  }
+
+  function handleNext() {
+    if (!canAdvance) return
+    if (isLast) {
+      sessionStorage.setItem('intake_answers', JSON.stringify(answers))
+      router.push('/generating')
+    } else {
+      setDirection(1)
+      setCurrentIndex(i => i + 1)
+    }
+  }
+
+  function handleBack() {
+    if (currentIndex === 0) return
+    setDirection(-1)
+    setCurrentIndex(i => i - 1)
+  }
+
+  const slideVariants = {
+    enter: (dir: number) => ({
+      x: dir > 0 ? 80 : -80,
+      opacity: 0,
+    }),
+    center: {
+      x: 0,
+      opacity: 1,
+    },
+    exit: (dir: number) => ({
+      x: dir > 0 ? -80 : 80,
+      opacity: 0,
+    }),
   }
 
   return (
-    <main className={`min-h-screen ${theme.bg} ${theme.textPrimary} flex flex-col overflow-x-hidden transition-colors duration-500`}>
-      
-      {/* Ambient background glow */}
-      <div className="fixed inset-0 pointer-events-none z-0">
-        <div className={`absolute top-[-20%] left-1/2 -translate-x-1/2 w-[600px] h-[600px] rounded-full bg-[#C4637A] blur-[130px] transition-opacity duration-500 ${darkMode ? 'opacity-[0.08]' : 'opacity-[0.12]'}`} />
-        <div className={`absolute bottom-[-10%] right-[-10%] w-[400px] h-[400px] rounded-full bg-[#8B3F5E] blur-[100px] transition-opacity duration-500 ${darkMode ? 'opacity-[0.09]' : 'opacity-[0.1]'}`} />
-        <div className={`absolute top-[40%] left-[-10%] w-[300px] h-[300px] rounded-full bg-[#D4789A] blur-[90px] transition-opacity duration-500 ${darkMode ? 'opacity-[0.05]' : 'opacity-[0.08]'}`} />
+    <main style={{ minHeight: '100vh', backgroundColor: bg, color: textPrimary, display: 'flex', flexDirection: 'column', overflowX: 'hidden', transition: 'background-color 0.5s, color 0.5s' }}>
+
+      {/* Ambient glow */}
+      <div style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 0 }}>
+        <div style={{ position: 'absolute', top: '-20%', left: '50%', transform: 'translateX(-50%)', width: 600, height: 600, borderRadius: '50%', background: '#C4637A', filter: 'blur(130px)', opacity: parseFloat(glowOp1) }} />
+        <div style={{ position: 'absolute', bottom: '-10%', right: '-10%', width: 400, height: 400, borderRadius: '50%', background: '#8B3F5E', filter: 'blur(100px)', opacity: parseFloat(glowOp2) }} />
+        <div style={{ position: 'absolute', top: '40%', left: '-10%', width: 300, height: 300, borderRadius: '50%', background: '#D4789A', filter: 'blur(90px)', opacity: parseFloat(glowOp3) }} />
       </div>
 
-      {/* Header & Theme Toggle */}
-      <header className="relative z-10 pt-8 pb-4 flex justify-between items-center px-4 sm:px-6 max-w-[1200px] w-full mx-auto">
-        {/* Spacer to balance ThemeSwitch on the right */}
-        <div className="shrink-0 opacity-0 pointer-events-none">
-          {/* mirror of ThemeSwitch so flex spacing is balanced */}
-          <div className="h-9 w-9" />
-        </div>
-
-        {/* Truly centered brand name */}
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="absolute left-1/2 -translate-x-1/2 pointer-events-none"
-        >
-          <span className="text-[11px] tracking-[0.3em] uppercase text-[#C4637A] font-light whitespace-nowrap">
+      {/* Header */}
+      <header style={{ position: 'relative', zIndex: 10, paddingTop: 32, paddingBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '32px 24px 16px', maxWidth: 1200, width: '100%', margin: '0 auto' }}>
+        <div style={{ width: 36, height: 36, opacity: 0 }} />
+        <div style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', pointerEvents: 'none' }}>
+          <span style={{ fontSize: 11, letterSpacing: '0.3em', textTransform: 'uppercase', color: '#C4637A', fontWeight: 300 }}>
             Giordana Toccaceli
           </span>
-        </motion.div>
-
+        </div>
         <ThemeSwitch darkMode={darkMode} onToggle={toggleTheme} />
       </header>
 
-      {/* Hero */}
-      <section className="relative z-10 flex-1 flex flex-col items-center justify-center px-6 pt-12 pb-20 text-center">
-        {/* Eyebrow */}
-        <motion.p
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.2, duration: 0.6 }}
-          className="text-[11px] tracking-[0.25em] uppercase text-[#C4637A] mb-8"
-        >
-          A 30-day plan, built for you
-        </motion.p>
+      {/* Main Content Area */}
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', position: 'relative', zIndex: 10 }}>
 
-        {/* Headline */}
-        <motion.h1
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.35, duration: 0.7 }}
-          className="text-[52px] md:text-[72px] leading-[1.05] tracking-[-0.02em] max-w-[720px] mb-6"
-          style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
-        >
-          Meet 3 Men
-          <br />
-          <span className="italic text-[#D4789A]">in 30 Days</span>
-        </motion.h1>
-
-        {/* Subheadline */}
-        <motion.p
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.55, duration: 0.6 }}
-          className={`text-[16px] md:text-[18px] ${theme.textSecondary} leading-relaxed max-w-[480px] mb-4 transition-colors duration-500`}
-        >
-          Your city. Your schedule. Real locations.
-        </motion.p>
-
-        <motion.p
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.65, duration: 0.6 }}
-          className={`text-[15px] ${theme.textTertiary} leading-relaxed max-w-[420px] mb-14 transition-colors duration-500`}
-        >
-          A personalized plan that tells you exactly where to go — and what to do when you get there.
-        </motion.p>
-
-        {/* CTA */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.8, duration: 0.5 }}
-          className="flex flex-col items-center gap-4"
-        >
-          <button
-            onClick={() => router.push('/intake')}
-            className="group relative px-10 py-4 bg-[#C4637A] text-white text-[13px] tracking-[0.15em] uppercase font-semibold rounded-full hover:bg-[#D4789A] transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] shadow-[0_0_40px_rgba(196,99,122,0.3)]"
+        {/* Hero Headline Intro */}
+        <section style={{ padding: '48px 24px 32px', textAlign: 'center' }}>
+          <motion.p
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1, duration: 0.6 }}
+            style={{ fontSize: 11, letterSpacing: '0.25em', textTransform: 'uppercase', color: '#C4637A', marginBottom: 24 }}
           >
-            Build My Plan
-            <span className="ml-2 inline-block transition-transform duration-300 group-hover:translate-x-1">→</span>
-          </button>
-          <p className={`text-[12px] ${theme.textMuted} tracking-wide transition-colors duration-500`}>
-            6 questions · instant delivery · $6
-          </p>
-        </motion.div>
-      </section>
+            A 30-day plan, built for you
+          </motion.p>
 
-      {/* Social proof strip */}
-      <motion.section
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 1.1, duration: 0.8 }}
-        className={`relative z-10 border-t ${theme.border} py-10 px-6 transition-colors duration-500`}
-      >
-        <div className="max-w-[680px] mx-auto grid grid-cols-3 gap-6 text-center">
-          {[
-            { stat: '30', label: 'Days' },
-            { stat: '3', label: 'Real men' },
-            { stat: '1', label: 'Plan built for you' },
-          ].map(({ stat, label }) => (
-            <div key={label} className="flex flex-col gap-1">
-              <span
-                className="text-[36px] text-[#C4637A] leading-none"
-                style={{ fontFamily: 'Georgia, serif' }}
-              >
-                {stat}
-              </span>
-              <span className={`text-[11px] tracking-[0.2em] uppercase ${theme.textMuted} transition-colors duration-500`}>{label}</span>
-            </div>
-          ))}
-        </div>
-      </motion.section>
+          <motion.h1
+            initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.7 }}
+            style={{ fontSize: 'clamp(42px, 6vw, 64px)', lineHeight: 1.05, letterSpacing: '-0.02em', maxWidth: 720, margin: '0 auto 24px', fontFamily: 'Georgia, "Times New Roman", serif' }}
+          >
+            Meet 3 Men
+            <br />
+            <span style={{ fontStyle: 'italic', color: '#D4789A' }}>in 30 Days</span>
+          </motion.h1>
 
-      {/* How it works */}
-      <section className={`relative z-10 py-16 px-6 border-t ${theme.border} transition-colors duration-500`}>
-        <div className="max-w-[600px] mx-auto">
-          <p className={`text-[11px] tracking-[0.25em] uppercase ${theme.textMuted} text-center mb-10 transition-colors duration-500`}>
-            How it works
-          </p>
-          <div className="flex flex-col gap-8">
-            {[
-              {
-                step: 'Answer 6 questions',
-                desc: 'Your city, your schedule, your biggest blocker. No right or wrong answers.',
-              },
-              {
-                step: 'Get your plan instantly',
-                desc: 'A 30-day calendar with real venues, daily actions, and progressive intensity.',
-              },
-              {
-                step: 'Show up. Consistently.',
-                desc: 'Not by trying harder — by being in the right rooms at the right times.',
-              },
-            ].map(({ step, desc }, i) => (
-              <div key={step} className="flex gap-5 items-start">
-                <span
-                  className="text-[13px] text-[#C4637A] mt-0.5 shrink-0 w-5"
-                  style={{ fontFamily: 'Georgia, serif' }}
-                >
-                  {i + 1}
+          <motion.p
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3, duration: 0.6 }}
+            style={{ fontSize: 'clamp(15px, 2vw, 18px)', color: textSecondary, lineHeight: 1.7, maxWidth: 480, margin: '0 auto 12px' }}
+          >
+            Your city. Your schedule. Real locations.
+          </motion.p>
+
+          <motion.p
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4, duration: 0.6 }}
+            style={{ fontSize: 14, color: dk ? '#6B5060' : '#8A6D7C', lineHeight: 1.7, maxWidth: 420, margin: '0 auto' }}
+          >
+            Fill out your preferences below to build a personalized plan detailing exactly where to go.
+          </motion.p>
+        </section>
+
+        {/* ── ONE QUESTION AT A TIME ── */}
+        <section style={{ padding: '0 24px 64px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+          <div style={{ width: '100%', maxWidth: 580 }}>
+
+            {/* Progress bar */}
+            <div style={{ marginBottom: 40 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                <span style={{ fontSize: 11, letterSpacing: '0.15em', textTransform: 'uppercase', color: textMuted }}>
+                  Question {currentIndex + 1} of {totalQuestions}
                 </span>
-                <div>
-                  <p className={`text-[15px] ${theme.textPrimary} mb-1 transition-colors duration-500`}>{step}</p>
-                  <p className={`text-[13px] ${theme.textStepDesc} leading-relaxed transition-colors duration-500`}>{desc}</p>
-                </div>
+                <span style={{ fontSize: 11, letterSpacing: '0.15em', textTransform: 'uppercase', color: '#C4637A' }}>
+                  {Math.round(((currentIndex) / totalQuestions) * 100)}%
+                </span>
+              </div>
+              <div style={{ height: 2, background: dk ? '#1E1018' : '#F0E2E7', borderRadius: 99, overflow: 'hidden' }}>
+                <motion.div
+                  animate={{ width: `${((currentIndex) / totalQuestions) * 100}%` }}
+                  transition={{ duration: 0.4, ease: 'easeOut' }}
+                  style={{ height: '100%', background: '#C4637A', borderRadius: 99 }}
+                />
+              </div>
+            </div>
+
+            {/* Animated question card */}
+            <div style={{ position: 'relative', overflow: 'hidden', minHeight: 320 }}>
+              <AnimatePresence mode="wait" custom={direction}>
+                <motion.div
+                  key={currentIndex}
+                  custom={direction}
+                  variants={slideVariants}
+                  initial="enter"
+                  animate="center"
+                  exit="exit"
+                  transition={{ duration: 0.35, ease: [0.25, 0.46, 0.45, 0.94] }}
+                >
+                  {/* Question header */}
+                  <div style={{ marginBottom: 28 }}>
+                    <p style={{ fontSize: 22, lineHeight: 1.3, marginBottom: 8, fontFamily: 'Georgia, "Times New Roman", serif' }}>
+                      <span style={{ color: '#C4637A', marginRight: 8, fontFamily: 'inherit', fontSize: 18 }}>
+                        0{currentIndex + 1}.
+                      </span>
+                      {currentQ.label}
+                    </p>
+                    <p style={{ fontSize: 13, color: textSecondary, paddingLeft: 28 }}>{currentQ.sub}</p>
+                  </div>
+
+                  {/* Input / choices */}
+                  <div style={{ paddingLeft: 28 }}>
+                    {currentQ.type === 'text' ? (
+                      <input
+                        type="text"
+                        value={currentAnswer}
+                        onChange={e => setAnswers(prev => ({ ...prev, [currentQ.id]: e.target.value }))}
+                        placeholder={currentQ.placeholder}
+                        autoFocus
+                        style={{
+                          width: '100%', padding: '16px 20px', borderRadius: 12,
+                          border: `1px solid ${inputBorder}`, background: inputBg,
+                          color: textPrimary, fontSize: 16, outline: 'none',
+                          boxSizing: 'border-box', transition: 'border-color 0.2s',
+                          fontFamily: 'inherit',
+                        }}
+                        onFocus={e => (e.target.style.borderColor = '#C4637A')}
+                        onBlur={e => (e.target.style.borderColor = inputBorder)}
+                        onKeyDown={e => { if (e.key === 'Enter') handleNext() }}
+                      />
+                    ) : (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                        {currentQ.options?.map(opt => {
+                          const selected = currentAnswer === opt.value
+                          return (
+                            <button
+                              key={opt.value}
+                              onClick={() => handleChoice(currentQ.id, opt.value)}
+                              style={{
+                                width: '100%', textAlign: 'left', padding: '14px 18px',
+                                borderRadius: 12,
+                                border: `1px solid ${selected ? '#C4637A' : optionBorderColor}`,
+                                background: selected ? selectedBg : optionBg,
+                                color: textPrimary, fontSize: 14,
+                                cursor: 'pointer', transition: 'all 0.2s',
+                                fontFamily: 'inherit',
+                              }}
+                            >
+                              <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                                <span style={{
+                                  width: 16, height: 16, borderRadius: '50%',
+                                  border: `2px solid ${selected ? '#C4637A' : (dk ? '#3D2030' : '#D4A0B0')}`,
+                                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                  flexShrink: 0, transition: 'all 0.2s',
+                                }}>
+                                  {selected && <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#C4637A', display: 'block' }} />}
+                                </span>
+                                {opt.label}
+                              </span>
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </motion.div>
+              </AnimatePresence>
+            </div>
+
+            {/* Navigation buttons */}
+            <div style={{ display: 'flex', gap: 12, marginTop: 32 }}>
+              {currentIndex > 0 && (
+                <button
+                  onClick={handleBack}
+                  style={{
+                    flex: '0 0 auto', padding: '16px 24px', borderRadius: 9999,
+                    border: `1px solid ${dk ? '#2D1A25' : '#E8D0D8'}`,
+                    background: 'transparent', color: textSecondary,
+                    fontSize: 13, letterSpacing: '0.1em', textTransform: 'uppercase',
+                    fontWeight: 500, cursor: 'pointer', transition: 'all 0.2s',
+                    fontFamily: 'inherit',
+                  }}
+                >
+                  ← Back
+                </button>
+              )}
+
+              {/* For text questions, show a Next button. Choice questions auto-advance. */}
+              {currentQ.type === 'text' && (
+                <motion.button
+                  onClick={handleNext}
+                  disabled={!canAdvance}
+                  animate={{ opacity: canAdvance ? 1 : 0.45 }}
+                  transition={{ duration: 0.2 }}
+                  style={{
+                    flex: 1, padding: '16px 0', borderRadius: 9999,
+                    background: '#C4637A', color: '#fff',
+                    fontSize: 13, letterSpacing: '0.15em', textTransform: 'uppercase',
+                    fontWeight: 600, cursor: canAdvance ? 'pointer' : 'not-allowed',
+                    border: 'none', transition: 'box-shadow 0.3s',
+                    boxShadow: canAdvance ? '0 0 30px rgba(196,99,122,0.25)' : 'none',
+                    fontFamily: 'inherit',
+                  }}
+                >
+                  {isLast ? 'Build My Plan →' : 'Next →'}
+                </motion.button>
+              )}
+
+              {/* On the last choice question, show the submit button */}
+              {currentQ.type === 'choice' && isLast && currentAnswer && (
+                <motion.button
+                  onClick={handleNext}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3 }}
+                  style={{
+                    flex: 1, padding: '16px 0', borderRadius: 9999,
+                    background: '#C4637A', color: '#fff',
+                    fontSize: 13, letterSpacing: '0.15em', textTransform: 'uppercase',
+                    fontWeight: 600, cursor: 'pointer',
+                    border: 'none',
+                    boxShadow: '0 0 30px rgba(196,99,122,0.25)',
+                    fontFamily: 'inherit',
+                  }}
+                >
+                  Build My Plan →
+                </motion.button>
+              )}
+            </div>
+
+            <p style={{ fontSize: 12, color: textMuted, letterSpacing: '0.05em', textAlign: 'center', marginTop: 16 }}>
+              6 questions · instant delivery · $6
+            </p>
+          </div>
+        </section>
+
+        {/* Stats strip */}
+        <section style={{ borderTop: `1px solid ${borderColor}`, padding: '40px 24px', transition: 'border-color 0.5s' }}>
+          <div style={{ maxWidth: 680, margin: '0 auto', display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 24, textAlign: 'center' }}>
+            {[{ stat: '30', label: 'Days' }, { stat: '3', label: 'Real men' }, { stat: '1', label: 'Plan built for you' }].map(({ stat, label }) => (
+              <div key={label} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <span style={{ fontSize: 36, color: '#C4637A', fontFamily: 'Georgia, serif', lineHeight: 1 }}>{stat}</span>
+                <span style={{ fontSize: 11, letterSpacing: '0.2em', textTransform: 'uppercase', color: textMuted }}>{label}</span>
               </div>
             ))}
           </div>
+        </section>
+
+        {/* How it works */}
+        <section style={{ borderTop: `1px solid ${borderColor}`, padding: '64px 24px', transition: 'border-color 0.5s' }}>
+          <div style={{ maxWidth: 600, margin: '0 auto' }}>
+            <p style={{ fontSize: 11, letterSpacing: '0.25em', textTransform: 'uppercase', color: textMuted, textAlign: 'center', marginBottom: 40 }}>How it works</p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
+              {[
+                { step: 'Answer 6 questions', desc: 'Your city, your schedule, your biggest blocker. No right or wrong answers.' },
+                { step: 'Get your plan instantly', desc: 'A 30-day calendar with real venues, daily actions, and progressive intensity.' },
+                { step: 'Show up. Consistently.', desc: 'Not by trying harder — by being in the right rooms at the right times.' },
+              ].map(({ step, desc }, i) => (
+                <div key={step} style={{ display: 'flex', gap: 20, alignItems: 'flex-start' }}>
+                  <span style={{ fontSize: 13, color: '#C4637A', marginTop: 2, flexShrink: 0, width: 20, fontFamily: 'Georgia, serif' }}>{i + 1}</span>
+                  <div>
+                    <p style={{ fontSize: 15, marginBottom: 4 }}>{step}</p>
+                    <p style={{ fontSize: 13, color: dk ? '#5A3D48' : '#5C444F', lineHeight: 1.6 }}>{desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Ornament */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px 0' }}>
+          <div style={{ height: 1, width: 96, background: dk ? '#1E1018' : '#F0E2E7' }} />
+          <span style={{ margin: '0 16px', color: textMuted, fontSize: 18 }}>✦</span>
+          <div style={{ height: 1, width: 96, background: dk ? '#1E1018' : '#F0E2E7' }} />
         </div>
-      </section>
 
-      {/* Divider with ornament */}
-      <div className="relative z-10 flex items-center justify-center py-4">
-        <div className={`h-px w-24 ${theme.dividerBg} transition-colors duration-500`} />
-        <span className={`mx-4 ${theme.textMuted} text-lg transition-colors duration-500`}>✦</span>
-        <div className={`h-px w-24 ${theme.dividerBg} transition-colors duration-500`} />
+        {/* Bottom CTA */}
+        <section style={{ padding: '64px 24px', textAlign: 'center' }}>
+          <p style={{ fontStyle: 'italic', fontSize: 'clamp(18px, 3vw, 28px)', color: quoteText, maxWidth: 480, margin: '0 auto 40px', lineHeight: 1.4, fontFamily: 'Georgia, serif' }}>
+            "You didn't hunt for them. You showed up in the right rooms long enough for them to find you."
+          </p>
+        </section>
+
+        {/* Footer */}
+        <footer style={{ borderTop: `1px solid ${borderColor}`, padding: '24px', textAlign: 'center' }}>
+          <p style={{ fontSize: 11, color: footerText, letterSpacing: '0.05em' }}>
+            © Giordana Toccaceli · All rights reserved
+          </p>
+        </footer>
       </div>
-
-      {/* Bottom CTA / Quote */}
-      <section className="relative z-10 py-16 px-6 text-center">
-        <p
-          className={`italic text-[22px] md:text-[28px] ${theme.quoteText} max-w-[480px] mx-auto mb-10 leading-snug transition-colors duration-500`}
-          style={{ fontFamily: 'Georgia, serif' }}
-        >
-          "You didn't hunt for them. You showed up in the right rooms long enough for them to find you."
-        </p>
-        <button
-          onClick={() => router.push('/intake')}
-          className="px-10 py-4 border border-[#C4637A] text-[#C4637A] text-[13px] tracking-[0.15em] uppercase rounded-full hover:bg-[#C4637A] hover:text-white transition-all duration-300"
-        >
-          Start Now
-        </button>
-      </section>
-
-      {/* Footer */}
-      <footer className={`relative z-10 py-6 px-6 border-t ${theme.border} text-center transition-colors duration-500`}>
-        <p className={`text-[11px] ${theme.footerText} tracking-wide transition-colors duration-500`}>
-          © Giordana Toccaceli · All rights reserved
-        </p>
-      </footer>
     </main>
   )
 }

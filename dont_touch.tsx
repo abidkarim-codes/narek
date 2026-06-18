@@ -1,0 +1,345 @@
+'use client'
+
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { motion } from 'framer-motion'
+import ThemeSwitch from '@/components/common/ThemeSwitch'
+import { useTheme } from '@/components/common/useTheme'
+
+const QUESTIONS = [
+  {
+    id: 'city',
+    label: 'What city do you live in?',
+    sub: "We'll find real, specific venues near you.",
+    type: 'text',
+    placeholder: 'e.g. Austin, TX',
+    options: undefined as undefined | { value: string; label: string }[],
+  },
+  {
+    id: 'schedule',
+    label: 'What does your typical week look like?',
+    sub: 'This helps us schedule your plan around your life.',
+    type: 'choice',
+    placeholder: undefined as undefined | string,
+    options: [
+      { value: '9to5', label: '9–5 weekdays, free evenings & weekends' },
+      { value: 'flexible', label: 'Flexible / remote schedule' },
+      { value: 'shift', label: 'Shift work / irregular hours' },
+      { value: 'student', label: 'Student schedule' },
+    ],
+  },
+  {
+    id: 'social_life',
+    label: 'How would you describe your current social life?',
+    sub: "Be honest — there's no wrong answer.",
+    type: 'choice',
+    placeholder: undefined as undefined | string,
+    options: [
+      { value: 'solo', label: "Mostly solo — I don't go out much" },
+      { value: 'small', label: 'Small circle, mostly familiar places' },
+      { value: 'active', label: 'Fairly active but not meeting new people' },
+      { value: 'social', label: 'Very social — I just want to meet the right men' },
+    ],
+  },
+  {
+    id: 'blockers',
+    label: "What's your biggest blocker right now?",
+    sub: "We'll address this directly in your plan.",
+    type: 'choice',
+    placeholder: undefined as undefined | string,
+    options: [
+      { value: 'anxiety', label: 'Social anxiety / nervousness' },
+      { value: 'time', label: "I'm too busy / no time" },
+      { value: 'places', label: "I don't know where to go" },
+      { value: 'approach', label: "I don't know how to approach or be approached" },
+    ],
+  },
+  {
+    id: 'lifestyle',
+    label: 'How would you describe your lifestyle?',
+    sub: 'Your plan will be built around what you already enjoy.',
+    type: 'choice',
+    placeholder: undefined as undefined | string,
+    options: [
+      { value: 'career', label: 'Career-focused — coffee shops, networking, work events' },
+      { value: 'outdoorsy', label: "Outdoorsy — parks, hikes, farmer's markets" },
+      { value: 'cultural', label: 'Cultural — museums, galleries, live music' },
+      { value: 'wellness', label: 'Wellness-oriented — gyms, yoga, healthy cafes' },
+    ],
+  },
+  {
+    id: 'format',
+    label: 'How do you prefer to receive your plan?',
+    sub: 'Choose the format that fits your style.',
+    type: 'choice',
+    placeholder: undefined as undefined | string,
+    options: [
+      { value: 'detailed', label: 'Detailed day-by-day with specific venues & times' },
+      { value: 'weekly', label: 'Weekly themes with flexible daily suggestions' },
+      { value: 'minimal', label: 'Minimal — just the key moves per week' },
+      { value: 'narrative', label: 'Narrative style — more coaching, less list' },
+    ],
+  },
+]
+
+export default function HomePage() {
+  const router = useRouter()
+  const { darkMode, toggleTheme } = useTheme()
+
+  const [answers, setAnswers] = useState<Record<string, string>>({})
+
+  const dk = darkMode
+
+  // colours
+  const bg = dk ? '#0E080D' : '#FFF9FB'
+  const textPrimary = dk ? '#F5E6EC' : '#2D1622'
+  const textSecondary = dk ? '#9A7A85' : '#6E525F'
+  const textMuted = dk ? '#3D2A32' : '#A68A96'
+  const borderColor = dk ? '#1E1018' : '#F0E2E7'
+  const inputBg = dk ? '#1A0F16' : '#FFF5F8'
+  const inputBorder = dk ? '#2D1A25' : '#E8D0D8'
+  const optionBg = dk ? '#1A0F16' : '#FFF5F8'
+  const optionBorderColor = dk ? '#2D1A25' : '#E8D0D8'
+  const selectedBg = dk ? '#1F0F18' : '#FFF0F4'
+  const footerText = dk ? '#2A1820' : '#B89FA9'
+  const quoteText = dk ? '#7A5060' : '#8C5E70'
+  const glowOp1 = dk ? '0.08' : '0.12'
+  const glowOp2 = dk ? '0.09' : '0.10'
+  const glowOp3 = dk ? '0.05' : '0.08'
+
+  // Form is valid only when all questions have received an answer
+  const canProceed = QUESTIONS.every(q => (answers[q.id] || '').trim().length > 0)
+
+  function handleSubmit() {
+    if (!canProceed) return
+    sessionStorage.setItem('intake_answers', JSON.stringify(answers))
+    router.push('/generating')
+  }
+
+  function handleChoice(questionId: string, value: string) {
+    setAnswers(prev => ({ ...prev, [questionId]: value }))
+  }
+
+  return (
+    <main style={{ minHeight: '100vh', backgroundColor: bg, color: textPrimary, display: 'flex', flexDirection: 'column', overflowX: 'hidden', transition: 'background-color 0.5s, color 0.5s' }}>
+
+      {/* Ambient glow */}
+      <div style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 0 }}>
+        <div style={{ position: 'absolute', top: '-20%', left: '50%', transform: 'translateX(-50%)', width: 600, height: 600, borderRadius: '50%', background: '#C4637A', filter: 'blur(130px)', opacity: parseFloat(glowOp1) }} />
+        <div style={{ position: 'absolute', bottom: '-10%', right: '-10%', width: 400, height: 400, borderRadius: '50%', background: '#8B3F5E', filter: 'blur(100px)', opacity: parseFloat(glowOp2) }} />
+        <div style={{ position: 'absolute', top: '40%', left: '-10%', width: 300, height: 300, borderRadius: '50%', background: '#D4789A', filter: 'blur(90px)', opacity: parseFloat(glowOp3) }} />
+      </div>
+
+      {/* Header */}
+      <header style={{ position: 'relative', zIndex: 10, paddingTop: 32, paddingBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '32px 24px 16px', maxWidth: 1200, width: '100%', margin: '0 auto' }}>
+        <div style={{ width: 36, height: 36, opacity: 0 }} />
+        <div style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', pointerEvents: 'none' }}>
+          <span style={{ fontSize: 11, letterSpacing: '0.3em', textTransform: 'uppercase', color: '#C4637A', fontWeight: 300 }}>
+            Giordana Toccaceli
+          </span>
+        </div>
+        <ThemeSwitch darkMode={darkMode} onToggle={toggleTheme} />
+      </header>
+
+      {/* Main Content Area */}
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', position: 'relative', zIndex: 10 }}>
+        
+        {/* Hero Headline Intro */}
+        <section style={{ padding: '48px 24px 32px', textAlign: 'center' }}>
+          <motion.p
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1, duration: 0.6 }}
+            style={{ fontSize: 11, letterSpacing: '0.25em', textTransform: 'uppercase', color: '#C4637A', marginBottom: 24 }}
+          >
+            A 30-day plan, built for you
+          </motion.p>
+
+          <motion.h1
+            initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.7 }}
+            style={{ fontSize: 'clamp(42px, 6vw, 64px)', lineHeight: 1.05, letterSpacing: '-0.02em', maxWidth: 720, margin: '0 auto 24px', fontFamily: 'Georgia, "Times New Roman", serif' }}
+          >
+            Meet 3 Men
+            <br />
+            <span style={{ fontStyle: 'italic', color: '#D4789A' }}>in 30 Days</span>
+          </motion.h1>
+
+          <motion.p
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3, duration: 0.6 }}
+            style={{ fontSize: 'clamp(15px, 2vw, 18px)', color: textSecondary, lineHeight: 1.7, maxWidth: 480, margin: '0 auto 12px' }}
+          >
+            Your city. Your schedule. Real locations.
+          </motion.p>
+
+          <motion.p
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4, duration: 0.6 }}
+            style={{ fontSize: 14, color: dk ? '#6B5060' : '#8A6D7C', lineHeight: 1.7, maxWidth: 420, margin: '0 auto' }}
+          >
+            Fill out your preferences below to build a personalized plan detailing exactly where to go.
+          </motion.p>
+        </section>
+
+        {/* ── ALWAYS VISIBLE FORM QUESTIONS ── */}
+        <section style={{ padding: '0 24px 64px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+          <div style={{ width: '100%', maxWidth: 580, display: 'flex', flexDirection: 'column', gap: 48 }}>
+            
+            {QUESTIONS.map((q, idx) => {
+              const currentAnswer = answers[q.id] || ''
+              
+              return (
+                <motion.div
+                  key={q.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: '-40px' }}
+                  transition={{ duration: 0.4, delay: idx * 0.05 }}
+                >
+                  <div style={{ marginBottom: 20 }}>
+                    <p style={{ fontSize: 22, lineHeight: 1.3, marginBottom: 8, fontFamily: 'Georgia, "Times New Roman", serif' }}>
+                      <span style={{ color: '#C4637A', marginRight: 8, fontFamily: 'inherit', fontSize: 18 }}>0{idx + 1}.</span>
+                      {q.label}
+                    </p>
+                    <p style={{ fontSize: 13, color: textSecondary, paddingLeft: 28 }}>{q.sub}</p>
+                  </div>
+
+                  <div style={{ paddingLeft: 28 }}>
+                    {q.type === 'text' ? (
+                      <input
+                        type="text"
+                        value={currentAnswer}
+                        onChange={e => setAnswers(prev => ({ ...prev, [q.id]: e.target.value }))}
+                        placeholder={q.placeholder}
+                        style={{
+                          width: '100%', padding: '16px 20px', borderRadius: 12,
+                          border: `1px solid ${inputBorder}`, background: inputBg,
+                          color: textPrimary, fontSize: 16, outline: 'none',
+                          boxSizing: 'border-box', transition: 'border-color 0.2s',
+                          fontFamily: 'inherit',
+                        }}
+                        onFocus={e => (e.target.style.borderColor = '#C4637A')}
+                        onBlur={e => (e.target.style.borderColor = inputBorder)}
+                      />
+                    ) : (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                        {q.options?.map(opt => {
+                          const selected = currentAnswer === opt.value
+                          return (
+                            <button
+                              key={opt.value}
+                              onClick={() => handleChoice(q.id, opt.value)}
+                              style={{
+                                width: '100%', textAlign: 'left', padding: '14px 18px',
+                                borderRadius: 12,
+                                border: `1px solid ${selected ? '#C4637A' : optionBorderColor}`,
+                                background: selected ? selectedBg : optionBg,
+                                color: textPrimary, fontSize: 14,
+                                cursor: 'pointer', transition: 'all 0.2s',
+                                fontFamily: 'inherit',
+                              }}
+                            >
+                              <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                                <span style={{
+                                  width: 16, height: 16, borderRadius: '50%',
+                                  border: `2px solid ${selected ? '#C4637A' : (dk ? '#3D2030' : '#D4A0B0')}`,
+                                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                  flexShrink: 0, transition: 'all 0.2s',
+                                }}>
+                                  {selected && <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#C4637A', display: 'block' }} />}
+                                </span>
+                                {opt.label}
+                              </span>
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </motion.div>
+              )
+            })}
+
+            {/* Action Submit Button */}
+            <motion.div
+              style={{ marginTop: 12 }}
+              animate={{ opacity: canProceed ? 1 : 0.5 }}
+              transition={{ duration: 0.2 }}
+            >
+              <button
+                onClick={handleSubmit}
+                disabled={!canProceed}
+                style={{
+                  width: '100%', padding: '18px 0', borderRadius: 9999,
+                  background: '#C4637A', color: '#fff',
+                  fontSize: 13, letterSpacing: '0.15em', textTransform: 'uppercase',
+                  fontWeight: 600, cursor: canProceed ? 'pointer' : 'not-allowed',
+                  border: 'none', transition: 'all 0.3s',
+                  boxShadow: canProceed ? '0 0 30px rgba(196,99,122,0.25)' : 'none',
+                  fontFamily: 'inherit',
+                }}
+              >
+                Build My Plan →
+              </button>
+              <p style={{ fontSize: 12, color: textMuted, letterSpacing: '0.05em', textAlign: 'center', marginTop: 12 }}>
+                6 questions · instant delivery · $6
+              </p>
+            </motion.div>
+
+          </div>
+        </section>
+
+        {/* Stats strip */}
+        <section style={{ borderTop: `1px solid ${borderColor}`, padding: '40px 24px', transition: 'border-color 0.5s' }}>
+          <div style={{ maxWidth: 680, margin: '0 auto', display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 24, textAlign: 'center' }}>
+            {[{ stat: '30', label: 'Days' }, { stat: '3', label: 'Real men' }, { stat: '1', label: 'Plan built for you' }].map(({ stat, label }) => (
+              <div key={label} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <span style={{ fontSize: 36, color: '#C4637A', fontFamily: 'Georgia, serif', lineHeight: 1 }}>{stat}</span>
+                <span style={{ fontSize: 11, letterSpacing: '0.2em', textTransform: 'uppercase', color: textMuted }}>{label}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* How it works */}
+        <section style={{ borderTop: `1px solid ${borderColor}`, padding: '64px 24px', transition: 'border-color 0.5s' }}>
+          <div style={{ maxWidth: 600, margin: '0 auto' }}>
+            <p style={{ fontSize: 11, letterSpacing: '0.25em', textTransform: 'uppercase', color: textMuted, textAlign: 'center', marginBottom: 40 }}>How it works</p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
+              {[
+                { step: 'Answer 6 questions', desc: 'Your city, your schedule, your biggest blocker. No right or wrong answers.' },
+                { step: 'Get your plan instantly', desc: 'A 30-day calendar with real venues, daily actions, and progressive intensity.' },
+                { step: 'Show up. Consistently.', desc: 'Not by trying harder — by being in the right rooms at the right times.' },
+              ].map(({ step, desc }, i) => (
+                <div key={step} style={{ display: 'flex', gap: 20, alignItems: 'flex-start' }}>
+                  <span style={{ fontSize: 13, color: '#C4637A', marginTop: 2, flexShrink: 0, width: 20, fontFamily: 'Georgia, serif' }}>{i + 1}</span>
+                  <div>
+                    <p style={{ fontSize: 15, marginBottom: 4 }}>{step}</p>
+                    <p style={{ fontSize: 13, color: dk ? '#5A3D48' : '#5C444F', lineHeight: 1.6 }}>{desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Ornament */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px 0' }}>
+          <div style={{ height: 1, width: 96, background: dk ? '#1E1018' : '#F0E2E7' }} />
+          <span style={{ margin: '0 16px', color: textMuted, fontSize: 18 }}>✦</span>
+          <div style={{ height: 1, width: 96, background: dk ? '#1E1018' : '#F0E2E7' }} />
+        </div>
+
+        {/* Bottom CTA */}
+        <section style={{ padding: '64px 24px', textAlign: 'center' }}>
+          <p style={{ fontStyle: 'italic', fontSize: 'clamp(18px, 3vw, 28px)', color: quoteText, maxWidth: 480, margin: '0 auto 40px', lineHeight: 1.4, fontFamily: 'Georgia, serif' }}>
+            "You didn't hunt for them. You showed up in the right rooms long enough for them to find you."
+          </p>
+        </section>
+
+        {/* Footer */}
+        <footer style={{ borderTop: `1px solid ${borderColor}`, padding: '24px', textAlign: 'center' }}>
+          <p style={{ fontSize: 11, color: footerText, letterSpacing: '0.05em' }}>
+            © Giordana Toccaceli · All rights reserved
+          </p>
+        </footer>
+      </div>
+    </main>
+  )
+}

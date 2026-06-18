@@ -22,7 +22,7 @@ export default function GeneratingPage() {
 
   useEffect(() => {
     const stored = sessionStorage.getItem('intake_answers')
-    if (!stored) { router.replace('/intake'); return }
+    if (!stored) { router.replace('/'); return }
 
     const interval = setInterval(() => {
       setPhaseIndex(i => {
